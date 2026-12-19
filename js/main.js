@@ -5,6 +5,8 @@ const blinkRight = document.getElementById("blink-right");
 const catContainer = document.querySelector(".cat-container");
 const stage = document.querySelector(".stage");
 const discoBall = document.getElementById("disco-ball");
+
+
 const poses = ["Sit", "Loaf", "Sleep", "Stretch"];
 
 let currentPose = 0;
@@ -109,6 +111,8 @@ function wakeUp() {
 
 discoBall.addEventListener("click", wakeUp);
 
+document.querySelector(".disco-ball-left")
+  .addEventListener("click", wakeUp);
 catContainer.addEventListener("click", changePose);
 
 preloadImages();
