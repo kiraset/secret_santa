@@ -178,25 +178,24 @@ function drawCurtain(time) {
 
     const centerX = (i + 0.5) * destinationStripWidth;
 
-    // Расстояние от нити до пальца
-    const distance = Math.abs(centerX - pointerX);
+    // V-образное раскрытие от пальца
 
-    // Чем ближе палец, тем сильнее отклонение
-    const influence = Math.max(0, 1 - distance / 110);
+  const distance = Math.abs(centerX - pointerX);
+  const influence = Math.max(0, 1 - distance / 150);
 
-    let target = 0;
+  let target = 0;
 
-    if (pointerActive) {
-      const direction = centerX < pointerX ? -1 : 1;
-      target = direction * influence * 65;
-    }
+  if (pointerActive) {
+    const direction = centerX < pointerX ? -1 : 1;
+    target = direction * influence * 115;
+  }
 
-    // Физика: пружина и затухание
-    const force = (target - ribbon.offset) * 0.13;
+  // Пружинное движение
+  const force = (target - ribbon.offset) * 0.13;
 
-    ribbon.velocity += force;
-    ribbon.velocity *= 0.82;
-    ribbon.offset += ribbon.velocity;
+  ribbon.velocity += force;
+  ribbon.velocity *= 0.82;
+  ribbon.offset += ribbon.velocity;
 
     // Лёгкое самостоятельное покачивание
     const sway = Math.sin(
@@ -213,22 +212,46 @@ function drawCurtain(time) {
 
     ctx.save();
 
-    ctx.translate(x, 0);
-    ctx.rotate(angle);
+// Верхняя часть нити остаётся на месте
+const splitY = pointerActive
+  ? pointerY
+  : canvasHeight;
 
-    ctx.drawImage(
-      curtainImage,
-      sourceX,
-      0,
-      sourceStripWidth + 1,
-      curtainImage.height,
-      -destinationStripWidth / 2 - 1,
-      0,
-      destinationStripWidth + 2,
-      canvasHeight
-    );
+ctx.drawImage(
+  curtainImage,
+  sourceX,
+  0,
+  sourceStripWidth + 1,
+  curtainImage.height * (splitY / canvasHeight),
+  centerX - destinationStripWidth / 2,
+  0,
+  destinationStripWidth + 2,
+  splitY
+);
 
-    ctx.restore();
+// Нижняя часть отклоняется в сторону
+if (splitY < canvasHeight) {
+
+  const shear = ribbon.offset / Math.max(1, canvasHeight - splitY);
+
+  ctx.translate(centerX + sway, splitY);
+  ctx.transform(1, 0, shear, 1, 0, 0);
+  ctx.rotate(angle);
+
+  ctx.drawImage(
+    curtainImage,
+    sourceX,
+    curtainImage.height * (splitY / canvasHeight),
+    sourceStripWidth + 1,
+    curtainImage.height * (1 - splitY / canvasHeight),
+    -destinationStripWidth / 2 - 1,
+    0,
+    destinationStripWidth + 2,
+    canvasHeight - splitY
+  );
+}
+
+ctx.restore();
   });
 }
 
