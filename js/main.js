@@ -312,9 +312,20 @@ function moveCurtain(event) {
   pointerX = event.clientX - rect.left;
   pointerY = event.clientY - rect.top;
 
-  pointerActive = true;
+  // На компьютере движение курсора само шевелит занавес
+  if (event.pointerType === "mouse") {
+    pointerActive = true;
 
-  if (pointerDown) {
+    // Начало жеста для автоматического раскрытия
+    if (!pointerDown) {
+      dragStartX = pointerX;
+      pointerDown = true;
+    }
+
+    checkForOpening();
+  } else if (pointerDown) {
+    // На телефоне сохраняем прежнее поведение свайпа
+    pointerActive = true;
     checkForOpening();
   }
 }
@@ -338,7 +349,12 @@ function startCurtainDrag(event) {
 
 
 // Завершение жеста
-function releaseCurtain() {
+function releaseCurtain(event) {
+  // Мышь не нужно отпускать: движение курсора продолжает работать
+  if (event && event.pointerType === "mouse") {
+    return;
+  }
+
   pointerDown = false;
   pointerActive = false;
 
