@@ -12,6 +12,11 @@ let blinkTimer = null;
 let blinkEndTimer = null;
 
 
+// ======================================
+// КОШКА ZOE
+// ======================================
+
+
 // Получить путь к изображению
 function getImage(pose, suffix = "") {
   return `images/cat/Cat_${pose}${suffix}.png`;
@@ -30,7 +35,6 @@ function preloadImages() {
 
 
 // Обновить изображения закрытых глаз
-// для текущей позы кошки
 function updateBlinkImages() {
   const pose = poses[currentPose];
 
@@ -46,7 +50,7 @@ function openEyes() {
 }
 
 
-// Моргание: оба глаза появляются одновременно
+// Моргание
 function blink() {
   blinkLeft.style.opacity = "1";
   blinkRight.style.opacity = "1";
@@ -93,12 +97,16 @@ function changePose() {
 catContainer.addEventListener("click", changePose);
 
 
-// Запуск
+// Запуск кошки
 preloadImages();
 updateBlinkImages();
 scheduleBlink();
 
-// ИНТЕРАКТИВНЫЙ СЕРЕБРЯНЫЙ ЗАНАВЕС
+
+// ======================================
+// СЕРЕБРЯНЫЙ ИНТЕРАКТИВНЫЙ ЗАНАВЕС
+// ======================================
+
 
 const curtain = document.getElementById("curtain");
 const ctx = curtain.getContext("2d");
@@ -150,7 +158,7 @@ function resizeCurtain() {
 }
 
 
-// Рисуем изображение, разделённое на вертикальные нити
+// Рисуем занавес
 function drawCurtain(time) {
   if (!curtainImage.complete || !curtainImage.naturalWidth) {
     return;
@@ -158,8 +166,6 @@ function drawCurtain(time) {
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-  // Масштабируем фото так, чтобы оно полностью
-  // закрывало экран
   const scale = Math.max(
     canvasWidth / curtainImage.width,
     canvasHeight / curtainImage.height
@@ -178,80 +184,75 @@ function drawCurtain(time) {
 
     const centerX = (i + 0.5) * destinationStripWidth;
 
-    // V-образное раскрытие от пальца
+    // Расстояние от нити до пальца
+    const distance = Math.abs(centerX - pointerX);
+    const influence = Math.max(0, 1 - distance / 150);
 
-  const distance = Math.abs(centerX - pointerX);
-  const influence = Math.max(0, 1 - distance / 150);
+    // Целевое смещение
+    let target = 0;
 
-  let target = 0;
+    if (pointerActive) {
+      const direction = centerX < pointerX ? -1 : 1;
+      target = direction * influence * 115;
+    }
 
-  if (pointerActive) {
-    const direction = centerX < pointerX ? -1 : 1;
-    target = direction * influence * 115;
-  }
+    // Пружинная физика
+    const force = (target - ribbon.offset) * 0.13;
 
-  // Пружинное движение
-  const force = (target - ribbon.offset) * 0.13;
+    ribbon.velocity += force;
+    ribbon.velocity *= 0.82;
+    ribbon.offset += ribbon.velocity;
 
-  ribbon.velocity += force;
-  ribbon.velocity *= 0.82;
-  ribbon.offset += ribbon.velocity;
-
-    // Лёгкое самостоятельное покачивание
+    // Самостоятельное покачивание
     const sway = Math.sin(
       time * 0.001 * ribbon.speed + ribbon.phase
     ) * 2;
 
-    const x = centerX + ribbon.offset + sway;
-
-    // Незначительный наклон каждой нити
     const angle = ribbon.angle +
       Math.sin(time * 0.001 + ribbon.phase) * 0.008;
 
     const sourceX = i * sourceStripWidth;
 
+    // Разбиваем каждую нить на сегменты
+    const segments = 20;
+    const segmentHeight = canvasHeight / segments;
+
     ctx.save();
 
-// Верхняя часть нити остаётся на месте
-const splitY = pointerActive
-  ? pointerY
-  : canvasHeight;
+    for (let j = 0; j < segments; j++) {
 
-ctx.drawImage(
-  curtainImage,
-  sourceX,
-  0,
-  sourceStripWidth + 1,
-  curtainImage.height * (splitY / canvasHeight),
-  centerX - destinationStripWidth / 2,
-  0,
-  destinationStripWidth + 2,
-  splitY
-);
+      const y = j * segmentHeight;
+      const progress = j / (segments - 1);
 
-// Нижняя часть отклоняется в сторону
-if (splitY < canvasHeight) {
+      // Смещение постепенно увеличивается книзу
+      const bend = progress * progress;
 
-  const shear = ribbon.offset / Math.max(1, canvasHeight - splitY);
+      const displacement = ribbon.offset * bend;
+      const naturalSway = sway * bend;
 
-  ctx.translate(centerX + sway, splitY);
-  ctx.transform(1, 0, shear, 1, 0, 0);
-  ctx.rotate(angle);
+      const x = centerX + displacement + naturalSway;
 
-  ctx.drawImage(
-    curtainImage,
-    sourceX,
-    curtainImage.height * (splitY / canvasHeight),
-    sourceStripWidth + 1,
-    curtainImage.height * (1 - splitY / canvasHeight),
-    -destinationStripWidth / 2 - 1,
-    0,
-    destinationStripWidth + 2,
-    canvasHeight - splitY
-  );
-}
+      ctx.save();
 
-ctx.restore();
+      ctx.translate(x, y);
+      ctx.transform(1, 0, angle * progress, 1, 0, 0);
+
+      ctx.drawImage(
+        curtainImage,
+        sourceX,
+        y / canvasHeight * curtainImage.height,
+        sourceStripWidth + 1,
+        segmentHeight / canvasHeight * curtainImage.height + 1,
+        -destinationStripWidth / 2 - 1,
+        0,
+        destinationStripWidth + 2,
+        segmentHeight + 1
+      );
+
+      ctx.restore();
+    }
+
+    ctx.restore();
   });
 }
 
@@ -269,15 +270,20 @@ function moveCurtain(event) {
 
   pointerX = event.clientX - rect.left;
   pointerY = event.clientY - rect.top;
+
   pointerActive = true;
 }
 
+
+// Отпустить занавес
 function releaseCurtain() {
   pointerActive = false;
   pointerX = -1000;
   pointerY = -1000;
 }
 
+
+// Обработчики касаний и мыши
 curtain.addEventListener("pointermove", moveCurtain);
 curtain.addEventListener("pointerdown", moveCurtain);
 curtain.addEventListener("pointerup", releaseCurtain);
@@ -285,7 +291,7 @@ curtain.addEventListener("pointercancel", releaseCurtain);
 curtain.addEventListener("pointerleave", releaseCurtain);
 
 
-// Запуск
+// Запуск занавеса
 curtainImage.onload = () => {
   resizeCurtain();
   createRibbons();
@@ -296,5 +302,6 @@ curtainImage.onload = () => {
 
   animationFrame = requestAnimationFrame(animateCurtain);
 };
+
 
 window.addEventListener("resize", resizeCurtain);
