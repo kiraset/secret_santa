@@ -48,7 +48,8 @@ body {
 .cat-container {
   width: min(70vw, 300px);
   aspect-ratio: 1 / 1;
-
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,4 +238,38 @@ body {
   height: 100%;
 
   object-fit: contain;
+}
+
+.room-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+
+  background-image: url("../images/bus-palladium.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  opacity: 0;
+  transition: opacity 3.5s ease;
+
+  pointer-events: none;
+}
+
+.stage.is-awake .room-backdrop {
+  opacity: 1;
+}
+
+#cat,
+.blink-overlay,
+.green-eye {
+  transition: opacity 2.5s ease;
+}
+
+.stage.is-awake .disco-ball {
+  filter: brightness(1);
+}
+
+.stage.is-awake .cat-container {
+  cursor: pointer;
 }

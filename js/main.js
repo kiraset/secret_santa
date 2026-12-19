@@ -4,6 +4,7 @@ const blinkLeft = document.getElementById("blink-left");
 const blinkRight = document.getElementById("blink-right");
 const catContainer = document.querySelector(".cat-container");
 const stage = document.querySelector(".stage");
+const discoBall = document.getElementById("disco-ball");
 const poses = ["Sit", "Loaf", "Sleep", "Stretch"];
 
 let currentPose = 0;
@@ -77,6 +78,7 @@ function scheduleBlink() {
 }
 
 function changePose() {
+  if (stage.classList.contains("is-dark")) return;
   clearTimeout(blinkTimer);
   clearTimeout(blinkEndTimer);
 
@@ -92,6 +94,20 @@ function changePose() {
 
   scheduleBlink();
 }
+
+function wakeUp() {
+  if (!stage.classList.contains("is-dark")) return;
+
+  clearTimeout(blinkTimer);
+  clearTimeout(blinkEndTimer);
+
+  stage.classList.remove("is-dark");
+  stage.classList.add("is-awake");
+
+  scheduleBlink();
+}
+
+discoBall.addEventListener("click", wakeUp);
 
 catContainer.addEventListener("click", changePose);
 
