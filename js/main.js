@@ -3,8 +3,8 @@ const cat = document.getElementById("cat");
 const blinkLeft = document.getElementById("blink-left");
 const blinkRight = document.getElementById("blink-right");
 const catContainer = document.querySelector(".cat-container");
-
-const poses = ["Loaf", "Sit", "Sleep", "Stretch"];
+const stage = document.querySelector(".stage");
+const poses = ["Sit", "Loaf", "Sleep", "Stretch"];
 
 let currentPose = 0;
 
@@ -41,7 +41,22 @@ function openEyes() {
   blinkRight.style.opacity = "0";
 }
 
+// Моргание
 function blink() {
+
+  // В темноте просто гасим зелёные глаза
+  if (stage.classList.contains("is-dark")) {
+    stage.classList.add("is-blinking");
+
+    blinkEndTimer = setTimeout(() => {
+      stage.classList.remove("is-blinking");
+      scheduleBlink();
+    }, 150);
+
+    return;
+  }
+
+  // В освещённой сцене используем обычные изображения
   blinkLeft.style.opacity = "1";
   blinkRight.style.opacity = "1";
 
@@ -369,6 +384,16 @@ curtain.addEventListener("pointermove", moveCurtain);
 curtain.addEventListener("pointerup", releaseCurtain);
 curtain.addEventListener("pointercancel", releaseCurtain);
 curtain.addEventListener("pointerleave", releaseCurtain);
+// На компьютере открываем занавес левым кликом
+curtain.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse") return;
+  if (event.button !== 0) return;
+
+  if (curtainOpened || openingStartTime !== null) return;
+  if (performance.now() < curtainReadyAt) return;
+
+  openingStartTime = performance.now();
+});
 
 
 // Запуск

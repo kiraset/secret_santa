@@ -13,7 +13,13 @@
 
 <body>
 
-  <main class="stage">
+  <main class="stage is-dark">
+
+    <div class="disco-ball" id="disco-ball">
+      <video autoplay muted loop playsinline>
+        <source src="images/disco-ball.mp4" type="video/mp4">
+      </video>
+    </div>
 
     <div class="cat-container">
 
@@ -22,7 +28,7 @@
         <!-- Основное изображение кошки -->
         <img
           id="cat"
-          src="images/cat/Cat_Loaf.png"
+          src="images/cat/Cat_Sit.png"
           alt="Zoe the cat"
           draggable="false"
         >
@@ -39,6 +45,22 @@
         <img
           id="blink-right"
           class="blink-overlay"
+          alt=""
+          draggable="false"
+        >
+
+        <img
+          id="eye-left"
+          class="green-eye"
+          src="images/cat/Cat_Sit_EyeL_Green.png"
+          alt=""
+          draggable="false"
+        >
+
+        <img
+          id="eye-right"
+          class="green-eye"
+          src="images/cat/Cat_Sit_EyeR_Green.png"
           alt=""
           draggable="false"
         >

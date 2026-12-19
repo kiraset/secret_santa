@@ -53,7 +53,7 @@ body {
   align-items: center;
   justify-content: center;
 
-  cursor: pointer;
+  cursor: default;
   touch-action: manipulation;
 
   animation: idle 3s ease-in-out infinite;
@@ -157,4 +157,88 @@ body {
   overflow: hidden;
   touch-action: none;
   cursor: grab;
+}
+
+
+
+/* ======================================
+   ТЁМНАЯ СЦЕНА
+====================================== */
+
+.stage.is-dark {
+  background:
+    radial-gradient(
+      ellipse at 50% 55%,
+      #101113 0%,
+      #08090b 45%,
+      #030304 100%
+    );
+}
+
+/* Прячем полноценную кошку */
+.stage.is-dark #cat,
+.stage.is-dark #blink-left,
+.stage.is-dark #blink-right {
+  opacity: 0;
+}
+
+/* Зелёные глаза */
+.green-eye {
+  opacity: 0;
+  z-index: 4 !important;
+}
+
+.stage.is-dark .green-eye {
+  opacity: 1;
+}
+
+/* Моргание в темноте */
+.stage.is-dark.is-blinking .green-eye {
+  opacity: 0;
+}
+
+/* Пока убираем подписи */
+.stage.is-dark .caption {
+  opacity: 0;
+}
+
+/* ======================================
+   ДИСКО-ШАР
+====================================== */
+
+.disco-ball {
+  position: absolute;
+
+  width: 95px;
+  height: 95px;
+
+  top: 13%;
+  left: 66%;
+
+  z-index: 3;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  touch-action: manipulation;
+
+  /* Затемнение видео */
+  filter: brightness(0.25);
+
+  transition: filter 1.5s ease;
+}
+
+/* Само видео */
+
+.disco-ball video {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+
+  mix-blend-mode: screen;
 }
