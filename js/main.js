@@ -16,14 +16,10 @@ let blinkEndTimer = null;
 // КОШКА ZOE
 // ======================================
 
-
-// Получить путь к изображению
 function getImage(pose, suffix = "") {
   return `images/cat/Cat_${pose}${suffix}.png`;
 }
 
-
-// Предварительно загрузить все изображения
 function preloadImages() {
   for (const pose of poses) {
     for (const suffix of ["", "_BlinkL", "_BlinkR"]) {
@@ -33,8 +29,6 @@ function preloadImages() {
   }
 }
 
-
-// Обновить изображения закрытых глаз
 function updateBlinkImages() {
   const pose = poses[currentPose];
 
@@ -42,15 +36,11 @@ function updateBlinkImages() {
   blinkRight.src = getImage(pose, "_BlinkR");
 }
 
-
-// Спрятать оба закрытых глаза
 function openEyes() {
   blinkLeft.style.opacity = "0";
   blinkRight.style.opacity = "0";
 }
 
-
-// Моргание
 function blink() {
   blinkLeft.style.opacity = "1";
   blinkRight.style.opacity = "1";
@@ -61,8 +51,6 @@ function blink() {
   }, 150);
 }
 
-
-// Запланировать следующее моргание
 function scheduleBlink() {
   clearTimeout(blinkTimer);
 
@@ -73,8 +61,6 @@ function scheduleBlink() {
   }, delay);
 }
 
-
-// Сменить позу кошки
 function changePose() {
   clearTimeout(blinkTimer);
   clearTimeout(blinkEndTimer);
@@ -92,21 +78,16 @@ function changePose() {
   scheduleBlink();
 }
 
-
-// Нажатие на кошку переключает позу
 catContainer.addEventListener("click", changePose);
 
-
-// Запуск кошки
 preloadImages();
 updateBlinkImages();
 scheduleBlink();
 
 
 // ======================================
-// СЕРЕБРЯНЫЙ ИНТЕРАКТИВНЫЙ ЗАНАВЕС
+// СЕРЕБРЯНЫЙ ЗАНАВЕС
 // ======================================
-
 
 const curtain = document.getElementById("curtain");
 const ctx = curtain.getContext("2d");
@@ -124,6 +105,19 @@ let animationFrame = null;
 let pointerX = -1000;
 let pointerY = -1000;
 let pointerActive = false;
+
+// Состояние жеста
+let pointerDown = false;
+let dragStartX = 0;
+
+// Время, когда разрешается полное раскрытие
+let curtainReadyAt = 0;
+
+// Время начала автоматического раскрытия
+let openingStartTime = null;
+
+// Занавес уже полностью открыт
+let curtainOpened = false;
 
 
 // Создаём отдельные нити
@@ -158,42 +152,93 @@ function resizeCurtain() {
 }
 
 
-// Рисуем занавес
+// Проверяем, достаточно ли широко раздвинули занавес
+function checkForOpening() {
+  if (curtainOpened || openingStartTime !== null) {
+    return;
+  }
+
+  // Первые 6 секунд полное раскрытие запрещено
+  if (performance.now() < curtainReadyAt) {
+    return;
+  }
+
+  // Начало жеста должно быть недалеко от центра
+  const startedNearCenter =
+    dragStartX > canvasWidth * 0.3 &&
+    dragStartX < canvasWidth * 0.7;
+
+  // Насколько далеко палец ушёл от начальной точки
+  const dragDistance = Math.abs(pointerX - dragStartX);
+
+  // Нужно протянуть занавес хотя бы на 22% ширины экрана
+  const enoughMovement = dragDistance > canvasWidth * 0.22;
+
+  if (startedNearCenter && enoughMovement) {
+    openingStartTime = performance.now();
+    pointerActive = false;
+    pointerDown = false;
+  }
+}
+
+
+
+
 function drawCurtain(time) {
-  if (!curtainImage.complete || !curtainImage.naturalWidth) {
+  if (
+    !curtainImage.complete ||
+    !curtainImage.naturalWidth ||
+    curtainOpened
+  ) {
     return;
   }
 
   ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-  const scale = Math.max(
-    canvasWidth / curtainImage.width,
-    canvasHeight / curtainImage.height
-  );
-
-  const imageWidth = curtainImage.width * scale;
-  const imageHeight = curtainImage.height * scale;
-
-  const imageLeft = (canvasWidth - imageWidth) / 2;
-  const imageTop = (canvasHeight - imageHeight) / 2;
-
   const sourceStripWidth = curtainImage.width / ribbonCount;
   const destinationStripWidth = canvasWidth / ribbonCount;
+
+  let openingProgress = 0;
+
+  if (openingStartTime !== null) {
+    const duration = 1800;
+
+    const rawProgress = Math.min(
+      1,
+      (time - openingStartTime) / duration
+    );
+
+    openingProgress =
+      rawProgress * rawProgress * (3 - 2 * rawProgress);
+
+    if (rawProgress >= 1) {
+      curtainOpened = true;
+      curtain.style.transition = "opacity 0.4s ease";
+      curtain.style.opacity = "0";
+      curtain.style.pointerEvents = "none";
+      return;
+    }
+  }
 
   ribbons.forEach((ribbon, i) => {
 
     const centerX = (i + 0.5) * destinationStripWidth;
 
-    // Расстояние от нити до пальца
+    // V-образное движение от пальца
     const distance = Math.abs(centerX - pointerX);
-    const influence = Math.max(0, 1 - distance / 150);
+    const influence = Math.max(0, 1 - distance / 110);
 
-    // Целевое смещение
     let target = 0;
 
-    if (pointerActive) {
+    if (pointerActive && pointerDown && openingStartTime === null) {
       const direction = centerX < pointerX ? -1 : 1;
-      target = direction * influence * 115;
+
+      const verticalProgress = Math.max(
+        0,
+        Math.min(1, pointerY / canvasHeight)
+      );
+
+      target = direction * influence * 65 * verticalProgress;
     }
 
     // Пружинная физика
@@ -208,53 +253,45 @@ function drawCurtain(time) {
       time * 0.001 * ribbon.speed + ribbon.phase
     ) * 2;
 
-    const angle = ribbon.angle +
+    // V-образный наклон сохраняется в обычном режиме
+    const angle = ribbon.angle -
+      ribbon.offset / canvasHeight +
       Math.sin(time * 0.001 + ribbon.phase) * 0.008;
+
+    // При полном открытии нити просто разъезжаются по горизонтали
+    const direction = centerX < canvasWidth / 2 ? -1 : 1;
+
+    const openingShift =
+      direction * canvasWidth * 0.65 * openingProgress;
+
+    const x = centerX + ribbon.offset + sway + openingShift;
 
     const sourceX = i * sourceStripWidth;
 
-    // Разбиваем каждую нить на сегменты
-    const segments = 20;
-    const segmentHeight = canvasHeight / segments;
-
     ctx.save();
 
-    for (let j = 0; j < segments; j++) {
+    ctx.translate(x, 0);
 
-      const y = j * segmentHeight;
-      const progress = j / (segments - 1);
+    // При автоматическом раскрытии убираем наклон
+    ctx.rotate(angle * (1 - openingProgress));
 
-      // Смещение постепенно увеличивается книзу
-      const bend = progress * progress;
-
-      const displacement = ribbon.offset * bend;
-      const naturalSway = sway * bend;
-
-      const x = centerX + displacement + naturalSway;
-
-      ctx.save();
-
-      ctx.translate(x, y);
-      ctx.transform(1, 0, angle * progress, 1, 0, 0);
-
-      ctx.drawImage(
-        curtainImage,
-        sourceX,
-        y / canvasHeight * curtainImage.height,
-        sourceStripWidth + 1,
-        segmentHeight / canvasHeight * curtainImage.height + 1,
-        -destinationStripWidth / 2 - 1,
-        0,
-        destinationStripWidth + 2,
-        segmentHeight + 1
-      );
-
-      ctx.restore();
-    }
+    ctx.drawImage(
+      curtainImage,
+      sourceX,
+      0,
+      sourceStripWidth + 1,
+      curtainImage.height,
+      -destinationStripWidth / 2 - 1,
+      0,
+      destinationStripWidth + 2,
+      canvasHeight
+    );
 
     ctx.restore();
   });
 }
+
+
 
 
 // Анимация
@@ -264,37 +301,67 @@ function animateCurtain(time) {
 }
 
 
-// Реакция на палец и мышь
+// Движение пальца или мыши
 function moveCurtain(event) {
+  if (curtainOpened || openingStartTime !== null) {
+    return;
+  }
+
   const rect = curtain.getBoundingClientRect();
 
   pointerX = event.clientX - rect.left;
   pointerY = event.clientY - rect.top;
 
   pointerActive = true;
+
+  if (pointerDown) {
+    checkForOpening();
+  }
 }
 
 
-// Отпустить занавес
+// Начало жеста
+function startCurtainDrag(event) {
+  if (curtainOpened || openingStartTime !== null) {
+    return;
+  }
+
+  const rect = curtain.getBoundingClientRect();
+
+  pointerX = event.clientX - rect.left;
+  pointerY = event.clientY - rect.top;
+
+  dragStartX = pointerX;
+  pointerDown = true;
+  pointerActive = true;
+}
+
+
+// Завершение жеста
 function releaseCurtain() {
+  pointerDown = false;
   pointerActive = false;
+
   pointerX = -1000;
   pointerY = -1000;
 }
 
 
-// Обработчики касаний и мыши
+// Обработчики
+curtain.addEventListener("pointerdown", startCurtainDrag);
 curtain.addEventListener("pointermove", moveCurtain);
-curtain.addEventListener("pointerdown", moveCurtain);
 curtain.addEventListener("pointerup", releaseCurtain);
 curtain.addEventListener("pointercancel", releaseCurtain);
 curtain.addEventListener("pointerleave", releaseCurtain);
 
 
-// Запуск занавеса
+// Запуск
 curtainImage.onload = () => {
   resizeCurtain();
   createRibbons();
+
+  // Даём пользователю 6 секунд на знакомство с занавесом
+  curtainReadyAt = performance.now() + 10000;
 
   if (animationFrame) {
     cancelAnimationFrame(animationFrame);
@@ -302,6 +369,5 @@ curtainImage.onload = () => {
 
   animationFrame = requestAnimationFrame(animateCurtain);
 };
-
 
 window.addEventListener("resize", resizeCurtain);
