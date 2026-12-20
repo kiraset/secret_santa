@@ -5,6 +5,7 @@ const blinkRight = document.getElementById("blink-right");
 const catContainer = document.querySelector(".cat-container");
 const stage = document.querySelector(".stage");
 const discoBall = document.getElementById("disco-ball");
+const dialogueBox = document.getElementById("dialog-box");
 
 
 const poses = ["Sit", "Loaf", "Sleep", "Stretch"];
@@ -81,6 +82,7 @@ function scheduleBlink() {
 
 function changePose() {
   if (stage.classList.contains("is-dark")) return;
+  dialogueBox.classList.add("is-visible");
   clearTimeout(blinkTimer);
   clearTimeout(blinkEndTimer);
 
