@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#080808">
 
   <title>CAT AFTER DARK</title>
@@ -86,14 +87,21 @@
       <div class="dialog-text">
         <div class="dialog-name">Лоли:</div>
         <div class="dialog-message">Ну что, вечеринка начинается?</div>
+        <div class="dialog-choice">
+          <span class="choice-arrow">&gt;</span>
+          <span id="choice-text">Да, конечно!</span>
+        </div>
       </div>
     </div>
+
+    <div class="webamp-container" id="webamp-container"></div>
 
     <canvas class="curtain" id="curtain"></canvas>
     
   </main>
 
   <script src="js/main.js"></script>
+  <script type="module" src="js/webamp.js"></script>
 
 </body>
 </html>

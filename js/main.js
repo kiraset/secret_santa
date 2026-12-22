@@ -7,6 +7,126 @@ const stage = document.querySelector(".stage");
 const discoBall = document.getElementById("disco-ball");
 const dialogueBox = document.getElementById("dialog-box");
 
+const dialogueMessage = document.querySelector(".dialog-message");
+const choiceText = document.getElementById("choice-text");
+
+const dialogChoice = document.querySelector(".dialog-choice");
+const webampContainer = document.getElementById("webamp-container");
+
+let musicStarted = false;
+
+dialogChoice.addEventListener("click", () => {
+  console.log("Нажатие на ответ Лоли!");
+
+  dialogueBox.classList.remove("is-visible");
+
+  if (!musicStarted) {
+    webampContainer.classList.add("is-visible");
+
+    if (window.webampPlayer) {
+      window.webampPlayer.play();
+      musicStarted = true;
+    } else {
+      console.error("Webamp ещё не загружен.");
+    }
+  }
+});
+
+// ======================================
+// DIALOGUE DATABASE
+// ======================================
+
+// Первая реплика
+const firstDialogue = {
+  message: "Хеллоу! Рада видеть тебя на этой вечеринке, Анжелика. Может, уже включим музыку?",
+  choice: "Вау, конечно, Лоли!"
+};
+
+// Реплики для каждой позы
+const dialoguesByPose = {
+  Sit: [
+    {
+      message: "Неловко хвастаться, но у меня отличный музыкальный вкус.",
+      choice: "Не сомневаюсь, Лоли. Давай следующую!"
+    },
+    {
+      message: ".",
+      choice: "Мне тоже!"
+    },
+    {
+      message: "Ты здесь впервые?",
+      choice: "Можно сказать, да."
+    },
+    {
+      message: "Кажется, я кого-то знаю.",
+      choice: "Кого именно?"
+    },
+    {
+      message: "У тебя есть планы на вечер?",
+      choice: "Только самые лучшие."
+    }
+  ],
+
+  Loaf: [
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" }
+  ],
+
+  Sleep: [
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" }
+  ],
+
+  Stretch: [
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" },
+    { message: "", choice: "" }
+  ]
+};
+
+// Запоминаем последнюю реплику для каждой позы
+const lastDialogueIndex = {
+  Sit: -1,
+  Loaf: -1,
+  Sleep: -1,
+  Stretch: -1
+};
+
+let firstInteraction = true;
+
+function getDialogueForPose(pose) {
+  const dialogues = dialoguesByPose[pose].filter(
+    item => item.message.trim() !== ""
+  );
+
+  if (dialogues.length === 0) {
+    return {
+      message: "...",
+      choice: "Продолжай!"
+    };
+  }
+
+  const available = dialogues
+    .map((item, index) => ({ item, index }))
+    .filter(item => item.index !== lastDialogueIndex[pose]);
+
+  const selected = available[
+    Math.floor(Math.random() * available.length)
+  ];
+
+  lastDialogueIndex[pose] = selected.index;
+
+  return selected.item;
+}
+
 
 const poses = ["Sit", "Loaf", "Sleep", "Stretch"];
 
@@ -82,10 +202,9 @@ function scheduleBlink() {
 
 function changePose() {
   if (stage.classList.contains("is-dark")) return;
-  dialogueBox.classList.add("is-visible");
+
   clearTimeout(blinkTimer);
   clearTimeout(blinkEndTimer);
-
   openEyes();
 
   currentPose = (currentPose + 1) % poses.length;
@@ -93,8 +212,22 @@ function changePose() {
   const pose = poses[currentPose];
 
   cat.src = getImage(pose);
-
   updateBlinkImages();
+
+  // Выбираем реплику
+  let dialogue;
+
+  if (firstInteraction) {
+    dialogue = firstDialogue;
+    firstInteraction = false;
+  } else {
+    dialogue = getDialogueForPose(pose);
+  }
+
+  dialogueMessage.textContent = dialogue.message;
+  choiceText.textContent = dialogue.choice;
+
+  dialogueBox.classList.add("is-visible");
 
   scheduleBlink();
 }
