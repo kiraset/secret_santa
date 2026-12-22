@@ -22,6 +22,7 @@ dialogChoice.addEventListener("click", () => {
   stage.classList.add("music-started");
 
   if (!musicStarted) {
+    // Первый ответ: показываем плеер и запускаем музыку
     webampContainer.classList.add("is-visible");
 
     if (window.webampPlayer) {
@@ -29,6 +30,12 @@ dialogChoice.addEventListener("click", () => {
       musicStarted = true;
     } else {
       console.error("Webamp ещё не загружен.");
+    }
+
+  } else {
+    // Последующие ответы: переключаем на следующий трек
+    if (window.webampPlayer) {
+      window.webampPlayer.nextTrack();
     }
   }
 });
@@ -202,7 +209,12 @@ function scheduleBlink() {
 }
 
 function changePose() {
+  console.log(
+    "Клик по кошке. Диалог открыт:",
+    dialogueBox.classList.contains("is-visible")
+  );
   if (stage.classList.contains("is-dark")) return;
+  if (dialogueBox.classList.contains("is-visible")) return;
 
   clearTimeout(blinkTimer);
   clearTimeout(blinkEndTimer);

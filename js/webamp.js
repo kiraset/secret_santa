@@ -42,11 +42,8 @@ async function initWebamp() {
         }
       };
 
-  const webamp = new Webamp({
-    windowLayout,
 
-    
-initialTracks: [
+  const initialTracks = [
   {
     metaData: { artist: "A$AP Rocky", title: "PUNK ROCKY" },
     url: "./music/A$AP Rocky - PUNK ROCKY.mp3",
@@ -178,8 +175,34 @@ initialTracks: [
     url: "./music/увула - кафе.mp3",
     duration: 210
   }
-]
+  ]
 
+
+    // Перемешиваем треки случайным образом
+  const shuffledTracks = [...initialTracks];
+
+  // Находим особенный трек
+  const specialIndex = shuffledTracks.findIndex(
+    track => track.metaData.artist === "flowers in your eyes"
+  );
+
+  // Убираем его из общего списка
+  const specialTrack = shuffledTracks.splice(specialIndex, 1)[0];
+
+  // Алгоритм случайного перемешивания
+  for (let i = shuffledTracks.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledTracks[i], shuffledTracks[j]] =
+      [shuffledTracks[j], shuffledTracks[i]];
+  }
+
+  // Вставляем особенный трек на случайное место среди первых четырёх
+  const specialPosition = Math.floor(Math.random() * 4);
+  shuffledTracks.splice(specialPosition, 0, specialTrack);
+
+  const webamp = new Webamp({
+    windowLayout,
+    initialTracks: shuffledTracks
   });
 
   window.webampPlayer = webamp;
