@@ -392,7 +392,6 @@ body {
     height: auto;
     aspect-ratio: 999 / 320;
 
-    z-index: 20;
 
     opacity: 0;
     visibility: hidden;
@@ -429,7 +428,6 @@ body {
     bottom: 10px;
     width: calc(100% - 20px);
     aspect-ratio: 999 / 320;
-    z-index: 30;
   }
 
   .dialog-text {
@@ -437,11 +435,3 @@ body {
     gap: 6px;
   }
 }
-
-
-@media (max-width: 600px) {
-  .cat-container {
-    position: relative;
-    z-index: 25;
-    pointer-events: auto;
-  }
