@@ -358,7 +358,12 @@ body {
 
 .webamp-container {
   position: absolute;
-  inset: 0;
+  right: 16px;
+  bottom: 16px;
+  left: auto;
+  top: auto;
+  width: 275px;
+  height: 116px;
   z-index: 20;
   opacity: 0;
   visibility: hidden;
@@ -369,9 +374,9 @@ body {
 .webamp-container.is-visible {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
-/* Сам плеер снова принимает нажатия */
 .webamp-container > * {
   pointer-events: auto;
 }
@@ -389,4 +394,18 @@ body {
 
 .dialog-choice {
   cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .dialog-box {
+    left: 10px;
+    bottom: 10px;
+    width: calc(100% - 20px);
+    aspect-ratio: 999 / 320;
+  }
+
+  .dialog-text {
+    font-size: clamp(8px, 2vw, 10px);
+    gap: 6px;
+  }
 }
