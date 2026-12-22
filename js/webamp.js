@@ -45,16 +45,141 @@ async function initWebamp() {
   const webamp = new Webamp({
     windowLayout,
 
-    initialTracks: [
-      {
-        metaData: {
-          artist: "Test Artist",
-          title: "Test Track"
-        },
-        url: "https://cdn.jsdelivr.net/gh/captbaritone/webamp@43434d82cfe0e37286dbbe0666072dc3190a83bc/mp3/llama-2.91.mp3",
-        duration: 5.32
-      }
-    ]
+    
+initialTracks: [
+  {
+    metaData: { artist: "A$AP Rocky", title: "PUNK ROCKY" },
+    url: "./music/A$AP Rocky - PUNK ROCKY.mp3",
+    duration: 235
+  },
+  {
+    metaData: { artist: "A$AP Rocky", title: "STOLE YA FLOW (Rster.)" },
+    url: "./music/A$AP Rocky - STOLE YA FLOW (Rster.).mp3",
+    duration: 144
+  },
+  {
+    metaData: { artist: "Arctic Monkeys", title: "505 (edit)" },
+    url: "./music/Arctic Monkeys - 505 (edit).mp3",
+    duration: 260
+  },
+  {
+    metaData: {
+      artist: "Blood Orange, Brendan Yates, Ben Watt",
+      title: "Scared of It (feat. Brendan Yates & Ben Watt)"
+    },
+    url: "./music/Blood Orange, Brendan Yates, Ben Watt - Scared of It (feat. Brendan Yates & Ben Watt).mp3",
+    duration: 161
+  },
+  {
+    metaData: { artist: "Bowery Electric", title: "Black Light" },
+    url: "./music/Bowery Electric - Black Light.mp3",
+    duration: 409
+  },
+  {
+    metaData: { artist: "CCFX", title: "The One to Wait (Sunday of Existence Mix)" },
+    url: "./music/CCFX - The One to Wait (Sunday of Existence Mix).mp3",
+    duration: 387
+  },
+  {
+    metaData: { artist: "Current Joys", title: "Amateur" },
+    url: "./music/Current Joys - Amateur.mp3",
+    duration: 279
+  },
+  {
+    metaData: { artist: "DIIV", title: "Blankenship" },
+    url: "./music/DIIV - Blankenship.mp3",
+    duration: 237
+  },
+  {
+    metaData: { artist: "DIIV", title: "Doused (2012)" },
+    url: "./music/DIIV - Doused (2012).mp3",
+    duration: 224
+  },
+  {
+    metaData: { artist: "Dean Blunt & Elias Rønnenfelt", title: "Lucre 5" },
+    url: "./music/Dean Blunt & Elias Rønnenfelt - Lucre 5.mp3",
+    duration: 120
+  },
+  {
+    metaData: {
+      artist: "Elias Rønnenfelt, Fousheé feat. jonatan leandoer96",
+      title: "Little Gods"
+    },
+    url: "./music/Elias Rønnenfelt, Fousheé feat. jonatan leandoer96 - Little Gods.mp3",
+    duration: 220
+  },
+  {
+    metaData: { artist: "Fontaines D.C.", title: "Starburster" },
+    url: "./music/Fontaines D.C. - Starburster.mp3",
+    duration: 221
+  },
+  {
+    metaData: { artist: "IDLES", title: "POP POP POP" },
+    url: "./music/IDLES - POP POP POP.mp3",
+    duration: 257
+  },
+  {
+    metaData: { artist: "King Krule feat. Raveena", title: "Seagirl" },
+    url: "./music/King Krule feat. Raveena - Seagirl.mp3",
+    duration: 202
+  },
+  {
+    metaData: { artist: "Nilüfer Yanya", title: "Cold Heart" },
+    url: "./music/Nilüfer Yanya - Cold Heart.mp3",
+    duration: 226
+  },
+  {
+    metaData: { artist: "Radiohead", title: "Lotus Flower" },
+    url: "./music/Radiohead - Lotus Flower.mp3",
+    duration: 300
+  },
+  {
+    metaData: { artist: "Slowdive", title: "kisses" },
+    url: "./music/Slowdive - kisses.mp3",
+    duration: 238
+  },
+  {
+    metaData: { artist: "Soli City", title: "Versailles" },
+    url: "./music/Soli City - Versailles.mp3",
+    duration: 172
+  },
+  {
+    metaData: { artist: "The Sewing Club", title: "Strange" },
+    url: "./music/The Sewing Club - Strange.mp3",
+    duration: 224
+  },
+  {
+    metaData: { artist: "The Smile", title: "Read The Room" },
+    url: "./music/The Smile - Read The Room.mp3",
+    duration: 314
+  },
+  {
+    metaData: { artist: "blue diner.", title: "Sea Anemone" },
+    url: "./music/blue diner. - Sea Anemone.mp3",
+    duration: 181
+  },
+  {
+    metaData: { artist: "flowers in your eyes", title: "одинокий котёнок" },
+    url: "./music/flowers in your eyes - одинокий котёнок.mp3",
+    duration: 155
+  },
+  {
+    metaData: { artist: "Pinback", title: "Boo" },
+    url: "./music/ιllιlι.ιl. Pinback - Boo.mp3",
+    duration: 239
+  },
+  {
+    metaData: { artist: "источник", title: "well" },
+    url: "./music/источник - well.mp3",
+    duration: 236
+  },
+  {
+    metaData: { artist: "увула", title: "кафе" },
+    url: "./music/увула - кафе.mp3",
+    duration: 210
+  }
+]
+
   });
 
   window.webampPlayer = webamp;
