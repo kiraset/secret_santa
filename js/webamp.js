@@ -1,4 +1,3 @@
-
 import Webamp from "https://unpkg.com/webamp@2.3.1";
 
 async function initWebamp() {
@@ -14,7 +13,38 @@ async function initWebamp() {
     return;
   }
 
+  const isMobile = window.matchMedia("(max-width: 600px)").matches;
+
+  const windowLayout = isMobile
+    ? {
+        main: {
+          position: { top: 0, left: 0 }
+        },
+        equalizer: {
+          position: { top: 116, left: 0 },
+          closed: true
+        },
+        playlist: {
+          position: { top: 116, left: 0 },
+          size: { extraHeight: 4, extraWidth: 0 }
+        }
+      }
+    : {
+        main: {
+          position: { top: 0, left: 0 }
+        },
+        equalizer: {
+          position: { top: 116, left: 0 }
+        },
+        playlist: {
+          position: { top: 0, left: 275 },
+          size: { extraHeight: 4, extraWidth: 0 }
+        }
+      };
+
   const webamp = new Webamp({
+    windowLayout,
+
     initialTracks: [
       {
         metaData: {

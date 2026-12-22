@@ -360,11 +360,10 @@ body {
   position: absolute;
   right: 16px;
   bottom: 16px;
-  left: auto;
-  top: auto;
-  width: 275px;
-  height: 116px;
+  width: 550px;
+  height: 370px;
   z-index: 20;
+
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -379,6 +378,19 @@ body {
 
 .webamp-container > * {
   pointer-events: auto;
+}
+
+@media (max-width: 600px) {
+  .webamp-container {
+    right: 10px;
+    bottom: 10px;
+    width: calc(100% - 20px);
+    height: 470px;
+  }
+  .stage.music-started .dialog-box {
+    top: 10px;
+    bottom: auto;
+  }
 }
 
 /* DIALOGUE CLICK FIX */

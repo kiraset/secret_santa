@@ -19,6 +19,7 @@ dialogChoice.addEventListener("click", () => {
   console.log("Нажатие на ответ Лоли!");
 
   dialogueBox.classList.remove("is-visible");
+  stage.classList.add("music-started");
 
   if (!musicStarted) {
     webampContainer.classList.add("is-visible");
