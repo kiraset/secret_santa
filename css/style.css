@@ -382,10 +382,25 @@ body {
 
 @media (max-width: 600px) {
   .webamp-container {
+    position: absolute;
+    left: 10px;
     right: 10px;
     bottom: 10px;
-    width: calc(100% - 20px);
-    height: 470px;
+    top: auto;
+
+    width: auto;
+    height: auto;
+    aspect-ratio: 999 / 320;
+
+    z-index: 20;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .webamp-container > * {
+    transform-origin: bottom left;
   }
   .stage.music-started .dialog-box {
     top: 10px;
@@ -414,6 +429,7 @@ body {
     bottom: 10px;
     width: calc(100% - 20px);
     aspect-ratio: 999 / 320;
+    z-index: 30;
   }
 
   .dialog-text {
@@ -421,3 +437,11 @@ body {
     gap: 6px;
   }
 }
+
+
+@media (max-width: 600px) {
+  .cat-container {
+    position: relative;
+    z-index: 25;
+    pointer-events: auto;
+  }
