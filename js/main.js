@@ -13,6 +13,18 @@ const dialogueName = document.querySelector(".dialog-name");
 const dialogChoice = document.querySelector(".dialog-choice");
 const webampContainer = document.getElementById("webamp-container");
 
+// Заранее загружаем изображения диалогов Тосика
+const tosikImages = [
+  "images/tosik/dialogue_tosik1.png",
+  "images/tosik/dialogue_tosik2.png",
+  "images/tosik/dialogue_tosik3.png"
+];
+
+tosikImages.forEach(src => {
+  const img = new Image();
+  img.src = src;
+});
+
 let musicStarted = false;
 let specialSceneActive = false;
 let specialSceneFinished = false;
