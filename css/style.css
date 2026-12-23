@@ -339,6 +339,25 @@ body {
   cursor: pointer;
 }
 
+.dialog-choice.is-multiple {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialog-choice.is-multiple .dialog-option {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dialog-option {
+  cursor: pointer;
+}
+
 .choice-arrow {
   display: inline-block;
   margin-right: 8px;

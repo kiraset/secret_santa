@@ -8,21 +8,257 @@ const discoBall = document.getElementById("disco-ball");
 const dialogueBox = document.getElementById("dialog-box");
 
 const dialogueMessage = document.querySelector(".dialog-message");
-const choiceText = document.getElementById("choice-text");
+const dialogueName = document.querySelector(".dialog-name");
 
 const dialogChoice = document.querySelector(".dialog-choice");
 const webampContainer = document.getElementById("webamp-container");
 
 let musicStarted = false;
+let specialSceneActive = false;
+let specialSceneFinished = false;
+let specialSceneStep = null;
+let specialTrackIsCurrent = false;
+let specialSceneTimer = null;
 
-dialogChoice.addEventListener("click", () => {
-  console.log("Нажатие на ответ Лоли!");
+function scheduleSpecialScene() {
+  clearTimeout(specialSceneTimer);
+
+  if (!specialTrackIsCurrent) return;
+  if (specialSceneActive || specialSceneFinished) return;
+
+  specialSceneTimer = setTimeout(() => {
+    if (!specialTrackIsCurrent) return;
+    if (specialSceneActive || specialSceneFinished) return;
+
+    // Не перебиваем уже открытый диалог
+    if (dialogueBox.classList.contains("is-visible")) {
+      scheduleSpecialScene();
+      return;
+    }
+
+    startSpecialScene();
+  }, 5000);
+}
+
+
+window.addEventListener("webamp-track-change", (event) => {
+  const trackUrl = decodeURIComponent(event.detail?.url || "").toLowerCase();
+
+  specialTrackIsCurrent = trackUrl.includes(
+    "flowers in your eyes - одинокий котёнок.mp3"
+  );
+
+  clearTimeout(specialSceneTimer);
+
+  if (specialTrackIsCurrent) {
+    scheduleSpecialScene();
+    console.log("Специальный трек обнаружен!");
+  } else {
+    console.log("Обычный трек.");
+  }
+});
+
+
+// Любое взаимодействие пользователя перезапускает отсчёт
+document.addEventListener("pointerdown", () => {
+  if (specialTrackIsCurrent && !specialSceneActive && !specialSceneFinished) {
+    scheduleSpecialScene();
+  }
+}, true);
+
+function showDialogue({
+  speaker = "Лоли:",
+  message,
+  choices,
+  background = null
+}) {
+  dialogueName.textContent = speaker;
+  dialogueMessage.textContent = message;
+
+  if (background) {
+    dialogueBox.style.backgroundImage = `url("${background}")`;
+  } else {
+    dialogueBox.style.backgroundImage = "";
+  }
+
+  dialogChoice.classList.toggle("is-multiple", choices.length > 1);
+
+  if (choices.length === 1) {
+    dialogChoice.innerHTML = `
+      <span class="choice-arrow">&gt;</span>
+      <span class="dialog-option" data-choice="${choices[0].id}">
+        ${choices[0].text}
+      </span>
+    `;
+  } else {
+    dialogChoice.innerHTML = choices.map(choice => `
+      <span class="dialog-option" data-choice="${choice.id}">
+        ${choice.text}
+      </span>
+    `).join("");
+  }
+
+  dialogueBox.classList.add("is-visible");
+}
+
+function startSpecialScene() {
+  specialSceneActive = true;
+  specialSceneStep = "loli-intro";
+
+  showDialogue({
+    speaker: "Лоли:",
+    message: "Ой, какой грустный и хороший трек. Эй, кто это здесь?",
+    choices: [
+      {
+        id: "meet-tosik",
+        text: "Ты о ком?"
+      }
+    ]
+  });
+}
+
+function handleSpecialSceneChoice(choice) {
+
+  // Первое появление Тосика
+  if (specialSceneStep === "loli-intro") {
+    specialSceneStep = "tosik-1";
+
+    showDialogue({
+      speaker: "Загадочный персонаж:",
+      message: "Вот блин, где же моя зажигалка?",
+      background: "images/tosik/dialogue_tosik1.png",
+      choices: [
+        {
+          id: "help",
+          text: "Подкурить"
+        },
+        {
+          id: "shoo",
+          text: "Прогнать"
+        }
+      ]
+    });
+
+    return;
+  }
+
+  // Ветка «Прогнать»
+  if (specialSceneStep === "tosik-1" && choice === "shoo") {
+    specialSceneStep = "loli-shoo-final";
+
+    showDialogue({
+      speaker: "Лоли:",
+      message: "Кто это еще такая?",
+      choices: [
+        {
+          id: "finish-shoo",
+          text: "Понятия не имею! Давай следующую песню!"
+        }
+      ]
+    });
+
+    return;
+  }
+
+  // Ветка «Подкурить»
+  if (specialSceneStep === "tosik-1" && choice === "help") {
+    specialSceneStep = "tosik-2";
+
+    showDialogue({
+      speaker: "Загадочный персонаж:",
+      message: "О, благодарю!",
+      background: "images/tosik/dialogue_tosik2.png",
+      choices: [
+        {
+          id: "ask-who",
+          text: "На здоровье! А вы кто?"
+        }
+      ]
+    });
+
+    return;
+  }
+
+  // Продолжение ветки «Подкурить»
+  if (specialSceneStep === "tosik-2") {
+    specialSceneStep = "tosik-3";
+
+    showDialogue({
+      speaker: "Загадочный персонаж:",
+      message: "Просто проходила мимо и услышала знакомую песню. А вообще я как бы загадка...",
+      background: "images/tosik/dialogue_tosik3.png",
+      choices: [
+        {
+          id: "unravel",
+          text: "Боюсь, мне вас не разгадать."
+        }
+      ]
+    });
+
+    return;
+  }
+
+  // Финал ветки «Подкурить»
+  if (specialSceneStep === "tosik-3") {
+    specialSceneStep = "loli-help-final";
+
+    showDialogue({
+      speaker: "Лоли:",
+      message: "Кто это еще такая?",
+      choices: [
+        {
+          id: "finish-help",
+          text: "Не знаю, загадочный персонаж... Ладно, включай следующую!"
+        }
+      ]
+    });
+
+    return;
+  }
+
+  // Завершение любой из двух веток
+  if (
+    (specialSceneStep === "loli-shoo-final" && choice === "finish-shoo") ||
+    (specialSceneStep === "loli-help-final" && choice === "finish-help")
+  ) {
+    finishSpecialScene();
+    return;
+  }
+
+}
+
+function finishSpecialScene() {
+  dialogueBox.classList.remove("is-visible");
+
+  // Возвращаем обычное окно Лоли
+  dialogueBox.style.backgroundImage = "";
+
+  specialSceneActive = false;
+  specialSceneFinished = true;
+  specialSceneStep = null;
+
+  clearTimeout(specialSceneTimer);
+
+  if (window.webampPlayer) {
+    window.webampPlayer.nextTrack();
+  }
+}
+
+dialogChoice.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-choice]");
+  if (!option) return;
+
+  const choice = option.dataset.choice;
+
+  if (specialSceneActive) {
+    handleSpecialSceneChoice(choice);
+    return;
+  }
 
   dialogueBox.classList.remove("is-visible");
   stage.classList.add("music-started");
 
   if (!musicStarted) {
-    // Первый ответ: показываем плеер и запускаем музыку
     webampContainer.classList.add("is-visible");
 
     if (window.webampPlayer) {
@@ -31,9 +267,7 @@ dialogChoice.addEventListener("click", () => {
     } else {
       console.error("Webamp ещё не загружен.");
     }
-
   } else {
-    // Последующие ответы: переключаем на следующий трек
     if (window.webampPlayer) {
       window.webampPlayer.nextTrack();
     }
@@ -209,11 +443,8 @@ function scheduleBlink() {
 }
 
 function changePose() {
-  console.log(
-    "Клик по кошке. Диалог открыт:",
-    dialogueBox.classList.contains("is-visible")
-  );
   if (stage.classList.contains("is-dark")) return;
+  if (specialSceneActive) return;
   if (dialogueBox.classList.contains("is-visible")) return;
 
   clearTimeout(blinkTimer);
@@ -237,10 +468,16 @@ function changePose() {
     dialogue = getDialogueForPose(pose);
   }
 
-  dialogueMessage.textContent = dialogue.message;
-  choiceText.textContent = dialogue.choice;
-
-  dialogueBox.classList.add("is-visible");
+    showDialogue({
+    speaker: "Лоли:",
+    message: dialogue.message,
+    choices: [
+      {
+        id: "continue",
+        text: dialogue.choice
+      }
+    ]
+  });
 
   scheduleBlink();
 }

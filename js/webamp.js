@@ -197,7 +197,7 @@ async function initWebamp() {
   }
 
   // Вставляем особенный трек на случайное место среди первых четырёх
-  const specialPosition = Math.floor(Math.random() * 4);
+  const specialPosition = 1 + Math.floor(Math.random() * 3);
   shuffledTracks.splice(specialPosition, 0, specialTrack);
 
   const webamp = new Webamp({
@@ -206,6 +206,13 @@ async function initWebamp() {
   });
 
   window.webampPlayer = webamp;
+  webamp.onTrackDidChange((track) => {
+    window.dispatchEvent(
+      new CustomEvent("webamp-track-change", {
+        detail: track
+      })
+    );
+  });
 
   try {
     await webamp.renderInto(container);
