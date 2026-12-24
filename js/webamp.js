@@ -179,26 +179,28 @@ async function initWebamp() {
 
 
     // Перемешиваем треки случайным образом
-  const shuffledTracks = [...initialTracks];
+  function createShuffledTracks() {
+    const shuffledTracks = [...initialTracks];
 
-  // Находим особенный трек
-  const specialIndex = shuffledTracks.findIndex(
-    track => track.metaData.artist === "flowers in your eyes"
-  );
+    const specialIndex = shuffledTracks.findIndex(
+      track => track.metaData.artist === "flowers in your eyes"
+    );
 
-  // Убираем его из общего списка
-  const specialTrack = shuffledTracks.splice(specialIndex, 1)[0];
+    const specialTrack = shuffledTracks.splice(specialIndex, 1)[0];
 
-  // Алгоритм случайного перемешивания
-  for (let i = shuffledTracks.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffledTracks[i], shuffledTracks[j]] =
-      [shuffledTracks[j], shuffledTracks[i]];
+    for (let i = shuffledTracks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledTracks[i], shuffledTracks[j]] =
+        [shuffledTracks[j], shuffledTracks[i]];
+    }
+
+    const specialPosition = 1 + Math.floor(Math.random() * 3);
+    shuffledTracks.splice(specialPosition, 0, specialTrack);
+
+    return shuffledTracks;
   }
 
-  // Вставляем особенный трек на случайное место среди первых четырёх
-  const specialPosition = 1 + Math.floor(Math.random() * 3);
-  shuffledTracks.splice(specialPosition, 0, specialTrack);
+  const shuffledTracks = createShuffledTracks();
 
   const webamp = new Webamp({
     windowLayout,
@@ -206,6 +208,9 @@ async function initWebamp() {
   });
 
   window.webampPlayer = webamp;
+    window.shuffleWebampPlaylist = function () {
+    webamp.setTracksToPlay(createShuffledTracks());
+  };
   webamp.onTrackDidChange((track) => {
     window.dispatchEvent(
       new CustomEvent("webamp-track-change", {

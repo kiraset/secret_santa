@@ -396,6 +396,7 @@ function finishSpecialScene() {
   }
 }
 
+
 dialogChoice.addEventListener("click", (event) => {
   const option = event.target.closest("[data-choice]");
   if (!option) return;
@@ -422,12 +423,11 @@ dialogChoice.addEventListener("click", (event) => {
     if (window.webampPlayer) {
       musicStarted = true;
 
-      // Первый трек уже загружен, начинаем отсчёт с него
-      if (lastObservedTrackUrl && tracksPlayed === 0) {
-        console.log("Первый трек уже загружен:", lastObservedTrackUrl);
+      if (window.shuffleWebampPlaylist) {
+        window.shuffleWebampPlaylist();
+      } else {
+        window.webampPlayer.play();
       }
-
-      window.webampPlayer.play();
     } else {
       console.error("Webamp ещё не загружен.");
     }
@@ -437,6 +437,7 @@ dialogChoice.addEventListener("click", (event) => {
     }
   }
 });
+
 
 // ======================================
 // DIALOGUE DATABASE
@@ -659,10 +660,70 @@ function wakeUp() {
   scheduleBlink();
 }
 
-discoBall.addEventListener("click", wakeUp);
+function exitClub() {
+  // Останавливаем музыку
+  if (window.webampPlayer) {
+    window.webampPlayer.stop();
+  }
 
-document.querySelector(".disco-ball-left")
-  .addEventListener("click", wakeUp);
+  // Останавливаем световые блики
+  stopDiscoReflections();
+
+  // Скрываем плеер и диалоги
+  webampContainer.classList.remove("is-visible");
+  dialogueBox.classList.remove("is-visible");
+  glitchOverlay.classList.remove("is-active");
+
+  // Возвращаем сцену в тёмное состояние
+  stage.classList.remove("is-awake", "music-started");
+  stage.classList.add("is-dark");
+
+  // Сбрасываем состояние музыки и диалогов
+  musicStarted = false;
+  firstInteraction = true;
+  
+
+  // Сбрасываем специальные сцены и глюки
+  clearTimeout(specialSceneTimer);
+  clearTimeout(glitchTimer);
+  clearTimeout(glitchDurationTimer);
+
+  specialSceneActive = false;
+  specialSceneFinished = false;
+  specialSceneStep = null;
+  specialTrackIsCurrent = false;
+
+  glitchActive = false;
+  glitchDialogueActive = false;
+
+  tracksPlayed = 0;
+  glitchTargetTrackNumber = null;
+  lastObservedTrackUrl = "";
+
+  // Возвращаем кота в исходную позу
+  currentPose = 0;
+  cat.src = getImage("Sit");
+  updateBlinkImages();
+  openEyes();
+
+  // Сбрасываем занавес
+  closeCurtain();
+
+  // Возобновляем обычное моргание
+  clearTimeout(blinkTimer);
+  clearTimeout(blinkEndTimer);
+}
+
+function handleDiscoBallClick() {
+  if (stage.classList.contains("is-dark")) {
+    wakeUp();
+  } else {
+    exitClub();
+  }
+}
+
+discoBall.addEventListener("click", handleDiscoBallClick);
+document.querySelector(".disco-ball-left").addEventListener("click", handleDiscoBallClick);
 catContainer.addEventListener("click", changePose);
 
 preloadImages();
@@ -700,6 +761,8 @@ let curtainReadyAt = 0;
 
 // Время начала автоматического раскрытия
 let openingStartTime = null;
+
+let closingStartTime = null;
 
 // Занавес уже полностью открыт
 let curtainOpened = false;
@@ -773,7 +836,7 @@ function drawCurtain(time) {
   if (
     !curtainImage.complete ||
     !curtainImage.naturalWidth ||
-    curtainOpened
+    (curtainOpened && closingStartTime === null)
   ) {
     return;
   }
@@ -785,6 +848,7 @@ function drawCurtain(time) {
 
   let openingProgress = 0;
 
+  // Обычное открытие занавеса
   if (openingStartTime !== null) {
     const duration = 1800;
 
@@ -798,10 +862,44 @@ function drawCurtain(time) {
 
     if (rawProgress >= 1) {
       curtainOpened = true;
+      openingStartTime = null;
       curtain.style.transition = "opacity 0.4s ease";
       curtain.style.opacity = "0";
       curtain.style.pointerEvents = "none";
       return;
+    }
+  }
+
+  // Обратное закрытие занавеса
+  if (closingStartTime !== null) {
+    const duration = 1800;
+
+    const rawProgress = Math.min(
+      1,
+      (time - closingStartTime) / duration
+    );
+
+    const closeProgress =
+      rawProgress * rawProgress * (3 - 2 * rawProgress);
+
+    openingProgress = 1 - closeProgress;
+
+    if (rawProgress >= 1) {
+      closingStartTime = null;
+      openingStartTime = null;
+      curtainOpened = false;
+
+      ribbons.forEach(ribbon => {
+        ribbon.offset = 0;
+        ribbon.velocity = 0;
+      });
+
+      pointerX = -1000;
+      pointerY = -1000;
+      pointerDown = false;
+      pointerActive = false;
+
+      curtainReadyAt = performance.now() + 10000;
     }
   }
 
@@ -877,6 +975,26 @@ function drawCurtain(time) {
 }
 
 
+function closeCurtain() {
+  if (!curtainOpened || closingStartTime !== null) return;
+
+  ribbons.forEach(ribbon => {
+    ribbon.offset = 0;
+    ribbon.velocity = 0;
+  });
+
+  pointerDown = false;
+  pointerActive = false;
+  pointerX = -1000;
+  pointerY = -1000;
+
+  curtain.style.transition = "none";
+  curtain.style.opacity = "1";
+  curtain.style.pointerEvents = "auto";
+
+  openingStartTime = null;
+  closingStartTime = performance.now();
+}
 
 
 // Анимация
