@@ -32,6 +32,41 @@ let specialSceneStep = null;
 let specialTrackIsCurrent = false;
 let specialSceneTimer = null;
 
+const glitchOverlay = document.getElementById("glitch-overlay");
+
+let glitchActive = false;
+let glitchDialogueActive = false;
+let glitchTimer = null;
+let glitchDurationTimer = null;
+
+let tracksPlayed = 0;
+let glitchTargetTrackNumber = null;
+let lastObservedTrackUrl = "";
+
+function chooseGlitchTarget(minTrackNumber = null) {
+  const blockStart = Math.floor((tracksPlayed - 1) / 10) * 10 + 1;
+  const blockEnd = blockStart + 9;
+
+  const firstCandidate = minTrackNumber ??
+    (blockStart === 1 ? 2 : blockStart);
+
+  const candidates = [];
+
+  for (let i = Math.max(blockStart, firstCandidate); i <= blockEnd; i++) {
+    candidates.push(i);
+  }
+
+  if (candidates.length === 0) {
+    glitchTargetTrackNumber = null;
+    return;
+  }
+
+  glitchTargetTrackNumber =
+    candidates[Math.floor(Math.random() * candidates.length)];
+
+  console.log("Глюк запланирован на трек №", glitchTargetTrackNumber);
+}
+
 function scheduleSpecialScene() {
   clearTimeout(specialSceneTimer);
 
@@ -53,6 +88,75 @@ function scheduleSpecialScene() {
 }
 
 
+function scheduleGlitch(trackNumber) {
+  clearTimeout(glitchTimer);
+
+  console.log("⏱ Запускаю таймер глюка для трека №", trackNumber);
+
+  glitchTimer = setTimeout(() => {
+    console.log("⏱ Пять секунд прошли. Проверяю условия...", {
+      tracksPlayed,
+      specialTrackIsCurrent,
+      specialSceneActive,
+      glitchActive,
+      glitchDialogueActive,
+      dialogueVisible: dialogueBox.classList.contains("is-visible")
+    });
+
+    if (tracksPlayed !== trackNumber) return;
+    if (specialTrackIsCurrent) return;
+    if (specialSceneActive || glitchActive || glitchDialogueActive) return;
+
+    if (dialogueBox.classList.contains("is-visible")) {
+      scheduleGlitchRetry(trackNumber);
+      return;
+    }
+
+    console.log("🎨 Запускаю глюк!");
+    startGlitch();
+  }, 5000);
+}
+
+function scheduleGlitchRetry(trackNumber) {
+  clearTimeout(glitchTimer);
+
+  glitchTimer = setTimeout(() => {
+    if (tracksPlayed !== trackNumber) return;
+    if (specialTrackIsCurrent) return;
+    if (specialSceneActive || glitchActive || glitchDialogueActive) return;
+
+    if (dialogueBox.classList.contains("is-visible")) {
+      scheduleGlitchRetry(trackNumber);
+      return;
+    }
+
+    startGlitch();
+  }, 1000);
+}
+
+
+function startGlitch() {
+  glitchActive = true;
+  glitchOverlay.classList.add("is-active");
+
+  glitchDurationTimer = setTimeout(() => {
+    glitchOverlay.classList.remove("is-active");
+    glitchActive = false;
+    glitchDialogueActive = true;
+
+    showDialogue({
+      speaker: "Лоли:",
+      message: "Ой, извини. Это просто глюк",
+      choices: [
+        {
+          id: "glitch-ok",
+          text: "Прикольно!"
+        }
+      ]
+    });
+  }, 2800);
+}
+
 window.addEventListener("webamp-track-change", (event) => {
   const trackUrl = decodeURIComponent(event.detail?.url || "").toLowerCase();
 
@@ -61,6 +165,42 @@ window.addEventListener("webamp-track-change", (event) => {
   );
 
   clearTimeout(specialSceneTimer);
+
+  // До начала музыки просто запоминаем первый трек
+  if (!musicStarted) {
+    lastObservedTrackUrl = trackUrl;
+  } else if (trackUrl && trackUrl !== lastObservedTrackUrl) {
+    lastObservedTrackUrl = trackUrl;
+
+    // Считаем проигранные треки
+    tracksPlayed = tracksPlayed === 0 ? 1 : tracksPlayed + 1;
+
+    clearTimeout(glitchTimer);
+
+    // Начало нового десятка
+    if (tracksPlayed === 1 || (tracksPlayed - 1) % 10 === 0) {
+      chooseGlitchTarget();
+    }
+
+    // Если случайно выбран специальный трек — выбираем другой,
+    // но только из ещё не проигранных треков этого десятка
+    if (
+      specialTrackIsCurrent &&
+      glitchTargetTrackNumber === tracksPlayed
+    ) {
+      chooseGlitchTarget(tracksPlayed + 1);
+    }
+
+    // Запускаем отсчёт для выбранного обычного трека
+    if (
+      !specialTrackIsCurrent &&
+      tracksPlayed === glitchTargetTrackNumber
+    ) {
+      scheduleGlitch(tracksPlayed);
+    }
+
+    console.log("Проигран трек №", tracksPlayed);
+  }
 
   if (specialTrackIsCurrent) {
     scheduleSpecialScene();
@@ -197,7 +337,7 @@ function handleSpecialSceneChoice(choice) {
 
     showDialogue({
       speaker: "Загадочный персонаж:",
-      message: "Просто проходила мимо и услышала знакомую песню. А вообще я как бы загадка...",
+      message: "Просто проходила мимо. А вообще я как бы загадка...",
       background: "images/tosik/dialogue_tosik3.png",
       choices: [
         {
@@ -267,6 +407,12 @@ dialogChoice.addEventListener("click", (event) => {
     return;
   }
 
+  if (glitchDialogueActive && choice === "glitch-ok") {
+    dialogueBox.classList.remove("is-visible");
+    glitchDialogueActive = false;
+    return;
+  }
+
   dialogueBox.classList.remove("is-visible");
   stage.classList.add("music-started");
 
@@ -274,8 +420,14 @@ dialogChoice.addEventListener("click", (event) => {
     webampContainer.classList.add("is-visible");
 
     if (window.webampPlayer) {
-      window.webampPlayer.play();
       musicStarted = true;
+
+      // Первый трек уже загружен, начинаем отсчёт с него
+      if (lastObservedTrackUrl && tracksPlayed === 0) {
+        console.log("Первый трек уже загружен:", lastObservedTrackUrl);
+      }
+
+      window.webampPlayer.play();
     } else {
       console.error("Webamp ещё не загружен.");
     }
@@ -455,6 +607,7 @@ function scheduleBlink() {
 }
 
 function changePose() {
+  if (glitchActive || glitchDialogueActive) return;
   if (stage.classList.contains("is-dark")) return;
   if (specialSceneActive) return;
   if (dialogueBox.classList.contains("is-visible")) return;
@@ -829,3 +982,142 @@ curtainImage.onload = () => {
 };
 
 window.addEventListener("resize", resizeCurtain);
+
+// ======================================
+// ДВИЖУЩИЕСЯ БЛИКИ ДИСКО-ШАРА
+// ======================================
+
+const discoCanvas = document.getElementById("disco-reflections");
+const discoCtx = discoCanvas.getContext("2d");
+
+let discoParticles = [];
+let discoAnimationFrame = null;
+
+function resizeDiscoCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  discoCanvas.width = Math.round(window.innerWidth * dpr);
+  discoCanvas.height = Math.round(window.innerHeight * dpr);
+
+  discoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function createDiscoParticle() {
+  return {
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+
+    vx: (Math.random() - 0.5) * 2.4,
+    vy: (Math.random() - 0.5) * 2.4,
+
+    radius: 0.6 + Math.random() * 1.5,
+
+    phase: Math.random() * Math.PI * 2,
+    pulseSpeed: 0.025 + Math.random() * 0.07
+  };
+}
+
+function startDiscoReflections() {
+  if (discoAnimationFrame !== null) return;
+
+  resizeDiscoCanvas();
+
+  discoParticles = Array.from(
+    { length: 75 },
+    () => createDiscoParticle()
+  );
+
+  discoCanvas.classList.add("is-playing");
+
+  function animate() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    discoCtx.clearRect(0, 0, width, height);
+
+    discoParticles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+
+      p.phase += p.pulseSpeed;
+
+      // Перемещение через границы экрана
+      if (p.x < -5) p.x = width + 5;
+      if (p.x > width + 5) p.x = -5;
+      if (p.y < -5) p.y = height + 5;
+      if (p.y > height + 5) p.y = -5;
+
+      // Случайное мерцание
+      const brightness = (Math.sin(p.phase) + 1) / 2;
+      const alpha = 0.08 + brightness * 0.75;
+
+      discoCtx.save();
+
+      discoCtx.globalAlpha = alpha;
+      discoCtx.fillStyle = "#ffffff";
+      discoCtx.shadowColor = "#ffffff";
+      discoCtx.shadowBlur = 5 + brightness * 9;
+
+      // Маленькая светящаяся точка
+      discoCtx.beginPath();
+      discoCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      discoCtx.fill();
+
+      // Короткие лучики у ярких бликов
+      if (brightness > 0.8) {
+        discoCtx.fillStyle = "#ffffff";
+        discoCtx.fillRect(
+          p.x - 2,
+          p.y - 2,
+          4,
+          4
+        );
+      }
+
+      discoCtx.restore();
+    });
+
+    discoAnimationFrame = requestAnimationFrame(animate);
+  }
+
+  animate();
+}
+
+function stopDiscoReflections() {
+  if (discoAnimationFrame !== null) {
+    cancelAnimationFrame(discoAnimationFrame);
+    discoAnimationFrame = null;
+  }
+
+  discoCanvas.classList.remove("is-playing");
+
+  discoCtx.clearRect(
+    0,
+    0,
+    window.innerWidth,
+    window.innerHeight
+  );
+}
+
+// Следим за реальным состоянием Webamp
+function syncDiscoReflections() {
+  if (!window.webampPlayer) return;
+
+  const isPlaying =
+    window.webampPlayer.getMediaStatus() === "PLAYING";
+
+  if (isPlaying) {
+    startDiscoReflections();
+  } else {
+    stopDiscoReflections();
+  }
+}
+
+window.addEventListener("resize", () => {
+  if (discoAnimationFrame !== null) {
+    resizeDiscoCanvas();
+  }
+});
+
+// Проверяем состояние плеера каждые 300 мс
+setInterval(syncDiscoReflections, 300);
