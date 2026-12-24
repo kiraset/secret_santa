@@ -475,7 +475,7 @@ body {
 .glitch-overlay img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   animation: ral-glitch 0.18s steps(2, end) infinite;
 }
 
